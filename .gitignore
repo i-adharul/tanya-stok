@@ -1,0 +1,14 @@
+node_modules/
+.env
+dist/
+.next/
+out/
+coverage/
+__pycache__/
+.venv/
+bin/
+obj/
+.DS_Store
+CLAUDE.md
+.claude/
+notes/
