@@ -1,0 +1,34 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           Int           @id @default(autoincrement())
+  email        String        @unique
+  password     String
+  chatMessages ChatMessage[]
+}
+
+model Product {
+  id       Int    @id @default(autoincrement())
+  name     String @unique
+  unit     String
+  stock    Int    @default(0)
+  minStock Int    @default(0)
+}
+
+model ChatMessage {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      String
+  content   String
+  toolsUsed Json?
+  createdAt DateTime @default(now())
+}
