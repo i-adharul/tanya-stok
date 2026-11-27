@@ -1,0 +1,17 @@
+@import "tailwindcss";
+@plugin "daisyui";
+
+@theme {
+  --font-sans: var(--font-jakarta);
+  --color-teal: #0f766e;
+  --color-teal-dark: #005c55;
+  --color-teal-soft: #e6f4f2;
+  --color-surface: #f7faf9;
+  --color-ink: #18211f;
+  --color-warning: #d97706;
+}
+
+body {
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
