@@ -23,3 +23,22 @@ Plan: [docs/PRD.md](docs/PRD.md) · API: [api_doc.md](api_doc.md)
 4. Agent: in `agent/`, run `python3.12 -m venv .venv`, `.venv/bin/pip install -r requirements.txt`, `.venv/bin/pytest`, and start it with `.venv/bin/uvicorn main:app --port 8000`.
 5. Web: in `web/`, run `npm install`, then `npm run dev -- -p 3200` (the API URL comes from `web/.env`, `NEXT_PUBLIC_API_URL`). `npm run build` writes the static site to `web/out/`.
 6. n8n: `docker compose up -d`, then follow [n8n/README.md](n8n/README.md) to add the Telegram credential and import the workflow. Stop it with `docker compose down`.
+
+## Operations
+
+### Daily demo reset
+
+The demo database is restored every day at 03:00 WIB, whatever the last visitors did. The reset runs the seed, which empties the tables (chat history included), restarts the ids, and inserts the demo data again (1 demo user, 12 products, 4 of them below their minimum). It can be run any number of times.
+
+```bash
+cd api
+npm run reset:demo
+```
+
+On the server, one crontab line (`crontab -e`). Cron uses the server clock, which is UTC on EC2, so 03:00 WIB is 20:00 UTC:
+
+```
+0 20 * * * cd /home/ubuntu/tanya-stok/api && npm run reset:demo >> /home/ubuntu/logs/tanya-stok-reset.log 2>&1
+```
+
+Adjust the paths to the real checkout and create the log folder first (`mkdir -p /home/ubuntu/logs`). If Node.js was installed with nvm, cron does not see it: use the full path from `which npm`. `prisma` and `tsx` are dev dependencies, so install the API with `npm ci` (not `--omit=dev`). The reset reads `DATABASE_URL` from `api/.env`.
