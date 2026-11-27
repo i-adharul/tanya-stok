@@ -35,7 +35,7 @@ export class AuthController {
   @Post("demo-login")
   @HttpCode(200)
   async demoLogin() {
-    // Read on every request (not at start) so it can be switched off without a code change
+    // Read on every request (not once at start) so tests can switch it on and off
     if (process.env.DEMO_MODE !== "true")
       throw new NotFoundException("Not found");
 
