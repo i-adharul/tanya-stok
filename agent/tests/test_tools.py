@@ -1,7 +1,7 @@
 import httpx
 import pytest
 
-from tools import get_low_stock, get_product_stock
+from tools import get_low_stock, get_product_stock, send_low_stock_alert
 
 PRODUCTS = [{"name": "Kopi Arabika Gayo", "unit": "kg", "stock": 3, "minStock": 10}]
 
@@ -57,3 +57,33 @@ def test_tool_raises_when_nest_fails(monkeypatch, status):
 
     with pytest.raises(httpx.HTTPStatusError):
         get_low_stock.invoke({})
+
+
+def fake_post(calls, status=200, body={"sent": True}):
+    # Replaces httpx.post: records the call and answers without a network
+    def post(url, json=None, timeout=None):
+        calls.append({"url": url, "json": json})
+        request = httpx.Request("POST", url)
+        return httpx.Response(status, json=body, request=request)
+
+    return post
+
+
+def test_send_low_stock_alert(monkeypatch):
+    monkeypatch.setenv("N8N_WEBHOOK_URL", "http://n8n.test/webhook/low-stock-alert")
+    calls = []
+    monkeypatch.setattr(httpx, "post", fake_post(calls))
+
+    assert send_low_stock_alert.invoke({"products": PRODUCTS}) == {"sent": True}
+    assert calls == [
+        {"url": "http://n8n.test/webhook/low-stock-alert", "json": {"products": PRODUCTS}}
+    ]
+
+
+def test_send_low_stock_alert_raises_when_n8n_fails(monkeypatch):
+    monkeypatch.setenv("N8N_WEBHOOK_URL", "http://n8n.test/webhook/low-stock-alert")
+    body = {"message": "Error in workflow"}
+    monkeypatch.setattr(httpx, "post", fake_post([], status=500, body=body))
+
+    with pytest.raises(httpx.HTTPStatusError):
+        send_low_stock_alert.invoke({"products": PRODUCTS})
