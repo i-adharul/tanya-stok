@@ -26,3 +26,16 @@ def get_low_stock() -> list:
 def get_product_stock(name: str) -> list:
     """Find products by (part of) their name and return their stock (name, unit, stock, minStock)."""
     return get_products({"search": name})
+
+
+@tool
+def send_low_stock_alert(products: list[dict]) -> dict:
+    """Send a low-stock alert to the demo Telegram channel. Use only the products returned by get_low_stock, each with name, stock, minStock, unit."""
+    # n8n receives the products and posts one Telegram message
+    res = httpx.post(
+        os.getenv("N8N_WEBHOOK_URL"),
+        json={"products": products},
+        timeout=10,
+    )
+    res.raise_for_status()
+    return res.json()
