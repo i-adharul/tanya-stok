@@ -22,13 +22,16 @@ const products = [
 
 async function main() {
   const prisma = new PrismaService();
-  // Empty the tables and restart ids so the seed can run again (daily demo reset)
-  await prisma.$executeRawUnsafe(
-    'TRUNCATE "ChatMessage", "Product", "User" RESTART IDENTITY CASCADE',
-  );
-  await prisma.user.createMany({ data: users });
-  await prisma.product.createMany({ data: products });
-  await prisma.$disconnect();
+  try {
+    // Empty the tables and restart ids so the seed can run again (daily demo reset)
+    await prisma.$executeRawUnsafe(
+      'TRUNCATE "ChatMessage", "Product", "User" RESTART IDENTITY CASCADE',
+    );
+    await prisma.user.createMany({ data: users });
+    await prisma.product.createMany({ data: products });
+  } finally {
+    await prisma.$disconnect();
+  }
 }
 
 void main();
