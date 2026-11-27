@@ -20,18 +20,24 @@ const products = [
   { name: "Air Mineral Galon", unit: "galon", stock: 9, minStock: 4 },
 ];
 
+// Also used by the daily demo reset (npm run reset:demo): it brings the demo back whatever visitors did
+export async function seedDemoData(prisma: PrismaService) {
+  // Empty the tables and restart ids so the seed can run again
+  await prisma.$executeRawUnsafe(
+    'TRUNCATE "ChatMessage", "Product", "User" RESTART IDENTITY CASCADE',
+  );
+  await prisma.user.createMany({ data: users });
+  await prisma.product.createMany({ data: products });
+}
+
 async function main() {
   const prisma = new PrismaService();
   try {
-    // Empty the tables and restart ids so the seed can run again (daily demo reset)
-    await prisma.$executeRawUnsafe(
-      'TRUNCATE "ChatMessage", "Product", "User" RESTART IDENTITY CASCADE',
-    );
-    await prisma.user.createMany({ data: users });
-    await prisma.product.createMany({ data: products });
+    await seedDemoData(prisma);
   } finally {
     await prisma.$disconnect();
   }
 }
 
-void main();
+// Run only when called as a script (prisma db seed), not when a test imports it
+if (require.main === module) void main();
