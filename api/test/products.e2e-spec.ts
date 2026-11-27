@@ -84,4 +84,87 @@ describe("Products (e2e)", () => {
       expect(low).toEqual(["Gula Aren", "Kopi Arabika Gayo"]);
     });
   });
+
+  describe("GET /internal/products", () => {
+    const key = () => process.env.INTERNAL_KEY as string;
+    const names = (body: { name: string }[]) => body.map((p) => p.name);
+
+    it("answers 401 without the internal key", async () => {
+      const res = await request(app.getHttpServer()).get("/internal/products");
+      expect(res.status).toBe(401);
+      expect(res.body).toEqual({ message: "Invalid internal key" });
+    });
+
+    it("answers 401 for a wrong internal key", async () => {
+      const res = await request(app.getHttpServer())
+        .get("/internal/products")
+        .set("X-Internal-Key", "wrong-key");
+      expect(res.status).toBe(401);
+      expect(res.body).toEqual({ message: "Invalid internal key" });
+    });
+
+    it("answers 401 for a user token", async () => {
+      const res = await request(app.getHttpServer())
+        .get("/internal/products")
+        .set("Authorization", `Bearer ${token}`);
+      expect(res.status).toBe(401);
+      expect(res.body).toEqual({ message: "Invalid internal key" });
+    });
+
+    it("answers 401 when INTERNAL_KEY is not configured", async () => {
+      const original = process.env.INTERNAL_KEY;
+      delete process.env.INTERNAL_KEY;
+      const res = await request(app.getHttpServer()).get("/internal/products");
+      process.env.INTERNAL_KEY = original;
+      expect(res.status).toBe(401);
+    });
+
+    it("answers all products with only name, unit, stock, minStock", async () => {
+      const res = await request(app.getHttpServer())
+        .get("/internal/products")
+        .set("X-Internal-Key", key());
+      expect(res.status).toBe(200);
+      expect(res.body).toHaveLength(5);
+      expect(res.body[3]).toEqual({
+        name: "Kopi Arabika Gayo",
+        unit: "kg",
+        stock: 3,
+        minStock: 10,
+      });
+    });
+
+    it("answers only low products for low=true", async () => {
+      const res = await request(app.getHttpServer())
+        .get("/internal/products?low=true")
+        .set("X-Internal-Key", key());
+      expect(res.status).toBe(200);
+      expect(names(res.body)).toEqual(["Gula Aren", "Kopi Arabika Gayo"]);
+    });
+
+    it("searches by name, case insensitive", async () => {
+      const res = await request(app.getHttpServer())
+        .get("/internal/products?search=KOPI")
+        .set("X-Internal-Key", key());
+      expect(res.status).toBe(200);
+      expect(names(res.body)).toEqual([
+        "Kopi Arabika Gayo",
+        "kopi robusta lampung",
+      ]);
+    });
+
+    it("combines search and low", async () => {
+      const res = await request(app.getHttpServer())
+        .get("/internal/products?search=kopi&low=true")
+        .set("X-Internal-Key", key());
+      expect(names(res.body)).toEqual(["Kopi Arabika Gayo"]);
+    });
+
+    it("answers [] when nothing matches", async () => {
+      const res = await request(app.getHttpServer())
+        .get("/internal/products?search=teh")
+        .set("X-Internal-Key", key());
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual([]);
+    });
+  });
 });
