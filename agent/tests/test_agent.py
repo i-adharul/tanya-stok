@@ -1,3 +1,4 @@
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from langchain_core.language_models.chat_models import BaseChatModel
@@ -68,6 +69,36 @@ def test_agent_answer_with_tool(monkeypatch):
     assert res.json() == {
         "answer": "Kopi Arabika Gayo tinggal 3 kg.",
         "toolsUsed": [{"name": "get_low_stock", "input": {}, "output": PRODUCTS}],
+    }
+
+
+def test_agent_sends_alert_after_low_stock(monkeypatch):
+    def fake_post(url, json=None, timeout=None):
+        return httpx.Response(200, json={"sent": True}, request=httpx.Request("POST", url))
+
+    monkeypatch.setenv("N8N_WEBHOOK_URL", "http://n8n.test/webhook/low-stock-alert")
+    monkeypatch.setattr(httpx, "post", fake_post)
+    use_model(
+        monkeypatch,
+        [
+            AIMessage(content="", tool_calls=[{"name": "get_low_stock", "args": {}, "id": "call-1"}]),
+            AIMessage(
+                content="",
+                tool_calls=[
+                    {"name": "send_low_stock_alert", "args": {"products": PRODUCTS}, "id": "call-2"}
+                ],
+            ),
+            AIMessage(content="Peringatan terkirim ke Telegram."),
+        ],
+    )
+    res = post_agent({"message": "Kirim peringatan stok menipis", "history": []})
+    assert res.status_code == 200
+    assert res.json() == {
+        "answer": "Peringatan terkirim ke Telegram.",
+        "toolsUsed": [
+            {"name": "get_low_stock", "input": {}, "output": PRODUCTS},
+            {"name": "send_low_stock_alert", "input": {"products": PRODUCTS}, "output": {"sent": True}},
+        ],
     }
 
 

@@ -4,11 +4,12 @@ import os
 from langchain.agents import create_agent
 from langchain_google_genai import ChatGoogleGenerativeAI
 
-from tools import get_low_stock, get_product_stock
+from tools import get_low_stock, get_product_stock, send_low_stock_alert
 
 SYSTEM_PROMPT = """Kamu asisten stok untuk sebuah kedai kopi kecil.
 - Jawab hanya berdasarkan hasil tool. Kalau datanya tidak ada di hasil tool, katakan kamu tidak tahu.
 - Kamu hanya bisa membaca data stok. Kamu tidak bisa menambah, mengubah, atau menghapus stok.
+- Kirim peringatan ke Telegram hanya kalau pengguna memintanya, dan hanya untuk produk dari hasil get_low_stock.
 - Jawab singkat dalam bahasa Indonesia."""
 
 
@@ -56,7 +57,7 @@ def get_tools_used(messages):
 def run_agent(message, history):
     agent = create_agent(
         build_model(),
-        tools=[get_low_stock, get_product_stock],
+        tools=[get_low_stock, get_product_stock, send_low_stock_alert],
         system_prompt=SYSTEM_PROMPT,
     )
     result = agent.invoke({"messages": history + [{"role": "user", "content": message}]})
