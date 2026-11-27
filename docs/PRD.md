@@ -114,7 +114,7 @@ FastAPI agent (LangGraph + Gemini)
 
 | Item | Decision |
 | ---- | -------- |
-| Size budget | NestJS ≤ 900 lines, FastAPI ≤ 350 lines, Next.js ≤ 700 lines (excluding tests and generated files) |
+| Size budget | NestJS ≤ 900 lines, FastAPI ≤ 350 lines, Next.js ≤ 900 lines (excluding tests and generated files) |
 | AI honesty | The system prompt tells the agent to answer only from tool results and say "tidak tahu" otherwise. Answers about numbers must come from a tool call |
 | Cost | Gemini free tier; daily per-user message limit; agent context = last 6 messages only |
 | Security | JWT for users; internal key for service-to-service; secrets in env; Telegram bot token only in n8n credentials |
