@@ -40,9 +40,13 @@ def env(monkeypatch):
     monkeypatch.setattr(tools, "get_products", lambda params: PRODUCTS)
 
 
-def use_model(monkeypatch, replies):
+def use_model(monkeypatch, replies, fallback_replies=None):
+    # build_model(name) gives the main fake model, or the fallback one for "backup-model"
     model = FakeModel(replies=replies, seen=[])
-    monkeypatch.setattr(agent, "build_model", lambda: model)
+    fallback = FakeModel(replies=fallback_replies or [], seen=[])
+    monkeypatch.setenv("GEMINI_MODEL", "main-model")
+    monkeypatch.setenv("GEMINI_MODEL_FALLBACK", "backup-model")
+    monkeypatch.setattr(agent, "build_model", lambda name: fallback if name == "backup-model" else model)
     return model
 
 
@@ -109,11 +113,35 @@ def test_agent_answer_without_tool(monkeypatch):
     assert res.json() == {"answer": "Halo! Mau cek stok apa?", "toolsUsed": []}
 
 
-def test_agent_llm_error_is_502(monkeypatch):
-    use_model(monkeypatch, [RuntimeError("quota exceeded")])
+def test_agent_uses_fallback_model_when_main_fails(monkeypatch):
+    use_model(
+        monkeypatch,
+        [RuntimeError("503 high demand")],
+        fallback_replies=[AIMessage(content="Jawaban dari model cadangan.")],
+    )
+    res = post_agent({"message": "Halo", "history": []})
+    assert res.status_code == 200
+    assert res.json() == {"answer": "Jawaban dari model cadangan.", "toolsUsed": []}
+
+
+def test_agent_both_models_fail_is_502(monkeypatch):
+    use_model(
+        monkeypatch,
+        [RuntimeError("503 high demand")],
+        fallback_replies=[RuntimeError("504 deadline exceeded")],
+    )
     res = post_agent({"message": "Halo", "history": []})
     assert res.status_code == 502
     assert res.json() == {"detail": "LLM provider error"}
+
+
+def test_build_model_settings(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    model = agent.build_model("gemini-3.5-flash-lite")
+    assert model.model == "gemini-3.5-flash-lite"
+    assert model.thinking_level == "minimal"
+    assert model.timeout == 10
+    assert model.max_retries == 0
 
 
 def test_agent_sends_system_prompt_and_history(monkeypatch):

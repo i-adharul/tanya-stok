@@ -191,7 +191,7 @@ Description:
 
 - Saves the user message, sends it with the last 6 messages to the agent, saves the answer, and returns it.
 - The agent call times out after 20 seconds.
-- Each user can send at most 20 messages per day (WIB).
+- Each user can send at most `DAILY_LIMIT` messages per day (WIB). `DAILY_LIMIT` comes from the env (default 20; the demo uses 100).
 
 Request:
 
@@ -240,7 +240,7 @@ OR
 _Response (429 - Too Many Requests)_
 
 ```json
-{ "message": "Batas 20 pesan per hari sudah tercapai. Coba lagi besok." }
+{ "message": "Batas <DAILY_LIMIT> pesan per hari sudah tercapai. Coba lagi besok." }
 ```
 
 _Response (503 - Service Unavailable)_

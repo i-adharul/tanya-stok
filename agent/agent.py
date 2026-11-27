@@ -2,6 +2,7 @@ import json
 import os
 
 from langchain.agents import create_agent
+from langchain.agents.middleware import ModelFallbackMiddleware
 from langchain_google_genai import ChatGoogleGenerativeAI
 
 from tools import get_low_stock, get_product_stock, send_low_stock_alert
@@ -13,12 +14,14 @@ SYSTEM_PROMPT = """Kamu asisten stok untuk sebuah kedai kopi kecil.
 - Jawab singkat dalam bahasa Indonesia."""
 
 
-def build_model():
-    # Fail fast instead of retrying: NestJS stops waiting after 20 s and shows "Asisten sedang sibuk"
+def build_model(name):
+    # Fail fast instead of retrying: NestJS stops waiting after 20 s and shows "Asisten sedang sibuk".
+    # "minimal" thinking keeps the answers quick; 10 s is the shortest timeout Gemini accepts.
     return ChatGoogleGenerativeAI(
-        model=os.getenv("GEMINI_MODEL"),
+        model=name,
         api_key=os.getenv("GEMINI_API_KEY"),
-        timeout=15,
+        thinking_level="minimal",
+        timeout=10,
         max_retries=0,
     )
 
@@ -56,9 +59,11 @@ def get_tools_used(messages):
 
 def run_agent(message, history):
     agent = create_agent(
-        build_model(),
+        build_model(os.getenv("GEMINI_MODEL")),
         tools=[get_low_stock, get_product_stock, send_low_stock_alert],
         system_prompt=SYSTEM_PROMPT,
+        # When a call to the main model fails, the same call is tried once with the fallback model
+        middleware=[ModelFallbackMiddleware(build_model(os.getenv("GEMINI_MODEL_FALLBACK")))],
     )
     result = agent.invoke({"messages": history + [{"role": "user", "content": message}]})
     messages = result["messages"]
