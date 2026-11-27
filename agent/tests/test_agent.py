@@ -1,0 +1,105 @@
+import pytest
+from fastapi.testclient import TestClient
+from langchain_core.language_models.chat_models import BaseChatModel
+from langchain_core.messages import AIMessage
+from langchain_core.outputs import ChatGeneration, ChatResult
+
+import agent
+import tools
+from main import app
+
+client = TestClient(app)
+PRODUCTS = [{"name": "Kopi Arabika Gayo", "unit": "kg", "stock": 3, "minStock": 10}]
+
+
+class FakeModel(BaseChatModel):
+    """Stands in for Gemini: answers with prepared messages and records what it was sent."""
+
+    replies: list
+    seen: list = []
+
+    def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+        self.seen.append(messages)
+        reply = self.replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return ChatResult(generations=[ChatGeneration(message=reply)])
+
+    def bind_tools(self, tools, **kwargs):
+        return self
+
+    @property
+    def _llm_type(self):
+        return "fake"
+
+
+@pytest.fixture(autouse=True)
+def env(monkeypatch):
+    monkeypatch.setenv("INTERNAL_KEY", "test-key")
+    monkeypatch.setattr(tools, "get_products", lambda params: PRODUCTS)
+
+
+def use_model(monkeypatch, replies):
+    model = FakeModel(replies=replies, seen=[])
+    monkeypatch.setattr(agent, "build_model", lambda: model)
+    return model
+
+
+def post_agent(body):
+    return client.post("/agent", json=body, headers={"X-Internal-Key": "test-key"})
+
+
+def test_agent_requires_internal_key():
+    res = client.post("/agent", json={"message": "Halo", "history": []})
+    assert res.status_code == 401
+    assert res.json() == {"detail": "Invalid internal key"}
+
+
+def test_agent_answer_with_tool(monkeypatch):
+    use_model(
+        monkeypatch,
+        [
+            AIMessage(content="", tool_calls=[{"name": "get_low_stock", "args": {}, "id": "call-1"}]),
+            AIMessage(content="Kopi Arabika Gayo tinggal 3 kg."),
+        ],
+    )
+    res = post_agent({"message": "Produk apa yang hampir habis?", "history": []})
+    assert res.status_code == 200
+    assert res.json() == {
+        "answer": "Kopi Arabika Gayo tinggal 3 kg.",
+        "toolsUsed": [{"name": "get_low_stock", "input": {}, "output": PRODUCTS}],
+    }
+
+
+def test_agent_answer_without_tool(monkeypatch):
+    use_model(monkeypatch, [AIMessage(content="Halo! Mau cek stok apa?")])
+    res = post_agent({"message": "Halo", "history": []})
+    assert res.status_code == 200
+    assert res.json() == {"answer": "Halo! Mau cek stok apa?", "toolsUsed": []}
+
+
+def test_agent_llm_error_is_502(monkeypatch):
+    use_model(monkeypatch, [RuntimeError("quota exceeded")])
+    res = post_agent({"message": "Halo", "history": []})
+    assert res.status_code == 502
+    assert res.json() == {"detail": "LLM provider error"}
+
+
+def test_agent_sends_system_prompt_and_history(monkeypatch):
+    model = use_model(monkeypatch, [AIMessage(content="Oke.")])
+    post_agent(
+        {
+            "message": "Kalau gula?",
+            "history": [
+                {"role": "user", "content": "Berapa stok kopi?"},
+                {"role": "assistant", "content": "Kopi tinggal 3 kg."},
+            ],
+        }
+    )
+    sent = [(m.type, m.content) for m in model.seen[0]]
+    assert sent == [
+        ("system", agent.SYSTEM_PROMPT),
+        ("human", "Berapa stok kopi?"),
+        ("ai", "Kopi tinggal 3 kg."),
+        ("human", "Kalau gula?"),
+    ]
