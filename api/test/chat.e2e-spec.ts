@@ -240,4 +240,73 @@ describe("Chat (e2e)", () => {
       expect(res.body.remainingToday).toBe(19);
     });
   });
+
+  describe("GET /chat/history", () => {
+    const getHistory = () =>
+      request(app.getHttpServer())
+        .get("/chat/history")
+        .set("Authorization", `Bearer ${token}`);
+
+    it("answers 401 without a token", async () => {
+      const res = await request(app.getHttpServer()).get("/chat/history");
+      expect(res.status).toBe(401);
+    });
+
+    it("answers an empty list and the full limit for a new user", async () => {
+      const res = await getHistory();
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ messages: [], remainingToday: 5 });
+    });
+
+    it("answers the user's last 50 messages, oldest first, with remainingToday", async () => {
+      for (let i = 1; i <= 55; i++) {
+        await prisma.chatMessage.create({
+          data: {
+            userId,
+            role: i % 2 ? "user" : "assistant",
+            content: `pesan ${i}`,
+            toolsUsed: i % 2 ? undefined : TOOLS,
+          },
+        });
+      }
+      await prisma.chatMessage.create({
+        data: { userId: otherId, role: "user", content: "punya orang lain" },
+      });
+
+      const res = await getHistory();
+
+      expect(res.status).toBe(200);
+      expect(res.body.messages).toHaveLength(50);
+      expect(res.body.messages[0].content).toBe("pesan 6");
+      expect(res.body.messages[49].content).toBe("pesan 55");
+      expect(Object.keys(res.body.messages[0]).sort()).toEqual([
+        "content",
+        "createdAt",
+        "id",
+        "role",
+        "toolsUsed",
+      ]);
+      expect(res.body.messages[0].toolsUsed).toEqual(TOOLS);
+      expect(res.body.messages[1].toolsUsed).toBeNull();
+      // 28 of the 55 are user messages sent today; never below 0
+      expect(res.body.remainingToday).toBe(0);
+    });
+
+    it("counts only today's user messages in remainingToday", async () => {
+      await prisma.chatMessage.createMany({
+        data: [
+          { userId, role: "user", content: "satu" },
+          { userId, role: "assistant", content: "jawaban" },
+          {
+            userId,
+            role: "user",
+            content: "kemarin",
+            createdAt: new Date(startOfTodayWib().getTime() - 1000),
+          },
+        ],
+      });
+      const res = await getHistory();
+      expect(res.body.remainingToday).toBe(4);
+    });
+  });
 });

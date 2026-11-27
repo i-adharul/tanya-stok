@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Get,
   HttpException,
   Post,
   Req,
@@ -104,6 +105,29 @@ export class ChatController {
       toolsUsed: saved.toolsUsed,
       createdAt: saved.createdAt,
       remainingToday: limit - sentToday - 1,
+    };
+  }
+
+  @Get("history")
+  async history(@Req() req: LoginRequest) {
+    const userId = req.loginInfo.id;
+    const last = await this.prisma.chatMessage.findMany({
+      where: { userId },
+      orderBy: { id: "desc" },
+      take: 50,
+      select: {
+        id: true,
+        role: true,
+        content: true,
+        toolsUsed: true,
+        createdAt: true,
+      },
+    });
+    const sentToday = await this.countToday(userId);
+
+    return {
+      messages: last.reverse(),
+      remainingToday: Math.max(dailyLimit() - sentToday, 0),
     };
   }
 }
