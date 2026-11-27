@@ -34,9 +34,11 @@ def health():
 
 
 @app.post("/agent", dependencies=[Depends(verify_internal_key)])
-def agent(body: AgentRequest):
+def post_agent(body: AgentRequest):
     try:
         return run_agent(body.message, [turn.model_dump() for turn in body.history])
     except Exception:
+        # Gemini down, over quota, too slow, or a tool failed. One clear error for NestJS,
+        # which will show the user "Asisten sedang sibuk, coba lagi"
         logging.exception("agent failed")
         raise HTTPException(status_code=502, detail="LLM provider error")
