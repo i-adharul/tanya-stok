@@ -20,4 +20,5 @@ Plan: [docs/PRD.md](docs/PRD.md) · API: [api_doc.md](api_doc.md)
 1. Copy each `.env.example` to `.env` in `api/`, `agent/`, and `web/`, and fill in the values. `INTERNAL_KEY` must be the same in `api/.env` and `agent/.env`.
 2. Create the local databases `tanya_stok_dev` and `tanya_stok_test` (Postgres 15).
 3. API: in `api/`, run `npm install`, `npm run db:migrate`, `npm run db:migrate:test`, `npm run db:seed`, then `npm test`.
-4. Start n8n: `docker compose up -d`, then open http://localhost:5678. Stop it with `docker compose down`.
+4. Agent: in `agent/`, run `python3.12 -m venv .venv`, `.venv/bin/pip install -r requirements.txt`, `.venv/bin/pytest`, and start it with `.venv/bin/uvicorn main:app --port 8000`.
+5. Start n8n: `docker compose up -d`, then open http://localhost:5678. Stop it with `docker compose down`.
