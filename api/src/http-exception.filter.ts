@@ -4,7 +4,7 @@ import {
   ExceptionFilter,
   HttpException,
 } from "@nestjs/common";
-import { Response } from "express";
+import type { Response } from "express";
 
 // Every error answers { message } only, like the errorHandler in project #1
 @Catch()
