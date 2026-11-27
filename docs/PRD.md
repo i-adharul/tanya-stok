@@ -54,7 +54,7 @@ One role: **Owner** (logged-in user). No admin split; the point of this project 
 | VX-03 | **Transparent answers**: under each AI answer, small badges show the tools used (for example `get_low_stock`). A "Lihat langkah" toggle shows the tool inputs and outputs |
 | VX-04 | **Visible automation**: when an alert is sent, the answer says so and links to the public demo Telegram channel, so the visitor can see the message arrive |
 | VX-05 | **Data beside the chat**: a product panel (name, stock, minimum) next to the chat, so the visitor can check the AI against the real numbers |
-| VX-06 | **Friendly limits**: each demo user gets a daily message limit (20). When reached, a clear message explains why (protects the free LLM quota) |
+| VX-06 | **Friendly limits**: a daily message limit per user, set with `DAILY_LIMIT` (default 20; the demo uses 100 because all visitors share one demo account). When reached, a clear message explains why (protects the free LLM quota) |
 | VX-07 | **Graceful AI failure**: if the LLM or agent is down or slow (> 20 s), show "Asisten sedang sibuk, coba lagi" instead of an endless spinner |
 | VX-08 | **Daily demo reset** of chat history and alert log at 03:00 WIB |
 | VX-09 | **Works on a phone**: chat first, product panel collapses below |
