@@ -66,6 +66,10 @@ Route below needs the internal key (agent only):
 
 ## 1. GET /health
 
+Description:
+
+- Checks the database (simple query) and the agent (`GET <AGENT_URL>/health`, 2 second timeout).
+
 _Response (200 - OK)_
 
 ```json
@@ -73,6 +77,16 @@ _Response (200 - OK)_
   "status": "ok",
   "database": "ok",
   "agent": "ok"
+}
+```
+
+_Response (503 - Service Unavailable)_
+
+```json
+{
+  "status": "error",
+  "database": "ok | error",
+  "agent": "ok | error"
 }
 ```
 
