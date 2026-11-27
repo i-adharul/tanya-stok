@@ -4,9 +4,10 @@ import { AuthModule } from "./auth/auth.module";
 import { HealthController } from "./health.controller";
 import { HttpExceptionFilter } from "./http-exception.filter";
 import { PrismaModule } from "./prisma.module";
+import { ProductsModule } from "./products/products.module";
 
 @Module({
-  imports: [PrismaModule, AuthModule],
+  imports: [PrismaModule, AuthModule, ProductsModule],
   controllers: [HealthController],
   providers: [{ provide: APP_FILTER, useClass: HttpExceptionFilter }],
 })
