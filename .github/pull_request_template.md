@@ -17,6 +17,7 @@
 
 ## Checklist
 
-- [ ] Tests pass locally and in CI
+- [ ] Tests pass locally
+- [ ] Tests pass in CI
 - [ ] `api_doc.md` updated if an endpoint changed
 - [ ] No secrets, `.env`, or leftover `console.log`

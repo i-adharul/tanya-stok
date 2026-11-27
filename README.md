@@ -5,3 +5,17 @@ Asisten chat berbasis AI agent yang menjawab pertanyaan seputar stok ("produk ap
 **Stack:** NestJS, Prisma, PostgreSQL (Neon), FastAPI, LangGraph, n8n, Next.js, Docker Compose
 
 Plan: [docs/PRD.md](docs/PRD.md) · API: [api_doc.md](api_doc.md)
+
+## Repo layout
+
+| Folder | What |
+| ------ | ---- |
+| `api/` | NestJS + Prisma API, owns the database |
+| `agent/` | FastAPI + LangGraph agent (Gemini) |
+| `web/` | Next.js client (static export) |
+| `n8n/` | Low-stock alert workflow (Webhook → Telegram) |
+
+## Local setup
+
+1. Copy each `.env.example` to `.env` in `api/`, `agent/`, and `web/`, and fill in the values. `INTERNAL_KEY` must be the same in `api/.env` and `agent/.env`.
+2. Start n8n: `docker compose up -d`, then open http://localhost:5678. Stop it with `docker compose down`.
