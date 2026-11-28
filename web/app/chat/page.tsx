@@ -117,11 +117,7 @@ export default function ChatPage() {
         </div>
       </header>
       <p className="shrink-0 bg-teal-soft text-teal text-sm px-5 md:px-8 py-2">
-        <span className="sm:hidden">Mode demo · Akun dipakai bersama pengunjung lain · Direset tiap hari 03.00 WIB.</span>
-        <span className="hidden sm:inline">
-          Mode demo: akun ini dipakai bersama oleh semua pengunjung, jadi riwayat chat dan batas harian juga dipakai
-          bersama. Data direset setiap hari pukul 03.00 WIB.
-        </span>
+        Mode demo · Akun dipakai bersama pengunjung lain · Direset tiap hari 03.00 WIB.
       </p>
 
       <main className="flex-1 min-h-0 w-full max-w-7xl mx-auto p-3 md:p-6 flex flex-col lg:grid lg:grid-cols-3 gap-4 lg:gap-6">
