@@ -366,7 +366,7 @@ Description:
 | ---- | ------------ |
 | `get_low_stock()` | `GET /internal/products?low=true` on NestJS |
 | `get_product_stock(name)` | `GET /internal/products?search=<name>` on NestJS |
-| `send_low_stock_alert(products)` | `POST` to the n8n webhook, which sends a Telegram message |
+| `send_low_stock_alert(products)` | `POST` to the Telegram Bot API (`sendMessage`), one message to the demo channel; returns `{ "sent": true, "count": n }` |
 
 Request:
 
@@ -413,19 +413,18 @@ _Response (502 - Bad Gateway)_
 
 &nbsp;
 
-# n8n webhook
+# Telegram Bot API
 
 Called only by the `send_low_stock_alert` tool.
 
-- `POST <N8N_WEBHOOK_URL>`
+- `POST https://api.telegram.org/bot<TELEGRAM_BOT_TOKEN>/sendMessage`
 - body:
 
 ```json
 {
-  "products": [
-    { "name": "Kopi Arabika Gayo", "stock": 3, "minStock": 10, "unit": "kg" }
-  ]
+  "chat_id": "<TELEGRAM_CHAT_ID>",
+  "text": "Peringatan stok menipis (TanyaStok demo)\n\n- Kopi Arabika Gayo: 3 kg (minimum 10)"
 }
 ```
 
-- The workflow formats one message and sends it to the demo Telegram channel, then answers `200 { "sent": true }`.
+- The token is part of the URL (the official Bot API format), so it is never logged and never returned: if Telegram fails, the tool raises a plain "Telegram did not accept the alert" error.
