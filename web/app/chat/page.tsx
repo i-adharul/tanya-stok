@@ -107,7 +107,7 @@ export default function ChatPage() {
   return (
     <div className="lg:h-dvh flex flex-col">
       <header className="h-16 shrink-0 bg-white border-b border-gray-200 px-5 md:px-8 flex items-center justify-between">
-        <Logo />
+        <Logo link={false} />
         <div className="flex items-center gap-4">
           <span className="hidden sm:inline text-sm text-gray-600">{email}</span>
           <button type="button" onClick={logout} className="btn btn-ghost btn-sm" aria-label="Keluar">
