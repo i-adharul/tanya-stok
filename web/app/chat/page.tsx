@@ -107,7 +107,7 @@ export default function ChatPage() {
   return (
     <div className="lg:h-dvh flex flex-col">
       <header className="h-16 shrink-0 bg-white border-b border-gray-200 px-5 md:px-8 flex items-center justify-between">
-        <Logo />
+        <Logo link={false} />
         <div className="flex items-center gap-4">
           <span className="hidden sm:inline text-sm text-gray-600">{email}</span>
           <button type="button" onClick={logout} className="btn btn-ghost btn-sm" aria-label="Keluar">
@@ -117,7 +117,7 @@ export default function ChatPage() {
         </div>
       </header>
       <p className="shrink-0 bg-teal-soft text-teal text-sm px-5 md:px-8 py-2">
-        Mode demo. Data direset setiap hari pukul 03.00 WIB.
+        Mode demo · Akun dipakai bersama pengunjung lain · Direset tiap hari 03.00 WIB.
       </p>
 
       <main className="flex-1 min-h-0 w-full max-w-7xl mx-auto p-3 md:p-6 flex flex-col lg:grid lg:grid-cols-3 gap-4 lg:gap-6">
