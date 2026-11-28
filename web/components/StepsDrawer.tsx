@@ -3,7 +3,7 @@ export type ToolUse = { name: string; input: object; output: unknown };
 const descriptions: Record<string, string> = {
   get_low_stock: "Mengambil produk yang stoknya di bawah minimum lewat API NestJS.",
   get_product_stock: "Mencari stok produk berdasarkan nama lewat API NestJS.",
-  send_low_stock_alert: "Memicu webhook n8n, lalu n8n mengirim pesan ke channel Telegram demo.",
+  send_low_stock_alert: "Mengirim pesan ke channel Telegram demo lewat Telegram Bot API.",
 };
 
 type Product = { name: string; stock: number; minStock: number; unit: string };

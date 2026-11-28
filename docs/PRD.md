@@ -11,7 +11,7 @@ This document answers **what is built, for whom, and why**.
 
 ## 1. Summary
 
-A chat assistant for a small shop's stock. The user asks in plain Indonesian ("Produk apa yang hampir habis?") and an **AI agent** answers from the real database by calling tools. When it finds low stock, it can trigger an **n8n workflow** that sends an alert to Telegram.
+A chat assistant for a small shop's stock. The user asks in plain Indonesian ("Produk apa yang hampir habis?") and an **AI agent** answers from the real database by calling tools. When it finds low stock, it can send an **alert to Telegram** through the Telegram Bot API.
 
 It is inspired by Simpul Stok but is a separate codebase with its own data. It does not edit stock; it only reads and reports.
 
@@ -27,10 +27,10 @@ It is inspired by Simpul Stok but is a separate codebase with its own data. It d
 | # | Ability | Where it shows |
 | - | ------- | -------------- |
 | G1 | **AI agent with tool calling**: the LLM decides which tool to call, gets real data, then answers | LangGraph agent in FastAPI with 3 tools; the UI shows which tools were used |
-| G2 | **Multi-service backend**: TypeScript and Python services talking over REST | Next.js → NestJS → FastAPI → NestJS (tools) and → n8n |
-| G3 | **Workflow automation**: an AI decision starts a real automation | n8n webhook workflow → Telegram message |
+| G2 | **Multi-service backend**: TypeScript and Python services talking over REST | Next.js → NestJS → FastAPI → NestJS (tools) and → Telegram Bot API |
+| G3 | **Real action from an AI decision**: the agent decides to alert, and a real message is sent | Tool `send_low_stock_alert` → Telegram Bot API → channel message |
 | G4 | **Modern TypeScript stack**: NestJS modules, Prisma, Next.js | Source layout and README |
-| G5 | **Basic containers**: the supporting service runs from one compose file | `docker-compose.yml` (n8n) |
+| G5 | Removed in E6-05 (no supporting container: n8n was dropped to save memory on the shared EC2) | — |
 
 ## 4. Who uses it
 
@@ -69,7 +69,7 @@ One role: **Owner** (logged-in user). No admin split; the point of this project 
 | FR-02 | Owner | See the product list with stock and minimum stock | P0 |
 | FR-03 | Owner | Ask a stock question in Indonesian and get an answer based on real data | P0 |
 | FR-04 | Owner | Ask for the stock of one product by (partial) name | P0 |
-| FR-05 | Owner | Ask the assistant to send a low-stock alert; the alert arrives in Telegram through n8n | P0 |
+| FR-05 | Owner | Ask the assistant to send a low-stock alert; the alert arrives in Telegram | P0 |
 | FR-06 | Owner | See my previous messages when I come back | P0 |
 | FR-07 | Owner | See which tools the agent used for each answer | P0 |
 | FR-08 | Operator | Check that each service is up (`GET /health` on NestJS and FastAPI) | P0 |
@@ -84,7 +84,7 @@ NestJS API ──── PostgreSQL (Neon, via Prisma)
 FastAPI agent (LangGraph + Gemini)
    ├─ tool get_low_stock()          → GET  NestJS /internal/products?low=true
    ├─ tool get_product_stock(name)  → GET  NestJS /internal/products?search=
-   └─ tool send_low_stock_alert()   → POST n8n webhook → Telegram
+   └─ tool send_low_stock_alert()   → POST Telegram Bot API sendMessage → channel
 ```
 
 - The agent never touches the database directly; it goes through NestJS. One owner of the data.
@@ -117,7 +117,7 @@ FastAPI agent (LangGraph + Gemini)
 | Size budget | NestJS ≤ 900 lines, FastAPI ≤ 350 lines, Next.js ≤ 900 lines (excluding tests and generated files) |
 | AI honesty | The system prompt tells the agent to answer only from tool results and say "tidak tahu" otherwise. Answers about numbers must come from a tool call |
 | Cost | Gemini free tier; daily per-user message limit; agent context = last 6 messages only |
-| Security | JWT for users; internal key for service-to-service; secrets in env; Telegram bot token only in n8n credentials |
+| Security | JWT for users; internal key for service-to-service; secrets in env; Telegram bot token only in `agent/.env`, never logged or returned in errors |
 | Timeouts | NestJS waits at most 20 s for the agent |
 | Language | UI and agent answers in Indonesian; code, commits, docs in English |
 | Tests | NestJS: Jest e2e for auth, products, chat limit. FastAPI: pytest for each tool with a mocked HTTP client |
@@ -134,7 +134,7 @@ Work follows GitHub flow. One story = one short-lived branch (for example `e3-01
 
 | ID | Story | Size |
 | -- | ----- | ---- |
-| E0-01 | Repo layout (`api/`, `agent/`, `web/`, `n8n/`), env templates, `docker-compose.yml` for n8n | S |
+| E0-01 | Repo layout (`api/`, `agent/`, `web/`), env templates (n8n folder and `docker-compose.yml` removed in E6-05) | S |
 | E0-02 | NestJS skeleton, Prisma schema (User, Product, ChatMessage), migration, seed (demo user, 12 products, some low) | M |
 | E0-03 | `GET /health` on NestJS, global exception filter | S |
 | E0-04 | CI: GitHub Actions runs the NestJS and FastAPI tests on every pull request | S |
@@ -144,27 +144,28 @@ Work follows GitHub flow. One story = one short-lived branch (for example `e3-01
 | E3-01 | FastAPI skeleton, `/health`, internal-key check | S |
 | E3-02 | Tools `get_low_stock` and `get_product_stock` + pytest with mocked HTTP | M |
 | E3-03 | LangGraph agent with Gemini, system prompt, `POST /agent` returning answer and tools used | M |
-| E4-01 | n8n workflow: Webhook → Telegram; export to `n8n/workflow.json` | S |
-| E4-02 | Tool `send_low_stock_alert` → n8n webhook + test | S |
+| E4-01 | n8n workflow (removed in E6-05) | S |
+| E4-02 | Tool `send_low_stock_alert` + test (sends through the Telegram Bot API since E6-05) | S |
 | E5-01 | Chat module: `POST /chat` (save, call agent, timeout, daily limit), `GET /chat/history` + tests | M |
 | E6-01 | Next.js skeleton: login page with demo button, auth storage, route guard | M |
 | E6-02 | Chat page: messages, input, suggested chips (VX-02), tool badges and steps (VX-03) | M |
 | E6-03 | Product panel (VX-05), busy and limit states (VX-06, VX-07), phone layout (VX-09) | M |
 | E6-04 | Landing page S00 (`/`), logged-in users go to `/chat` (VX-11) | M |
 | E7-01 | Demo reset script and cron (VX-08) | S |
-| E7-02 | Deploy on the shared EC2: NestJS and FastAPI under pm2, n8n in Docker, Next.js static via nginx, Neon database | M |
+| E6-05 | Send the Telegram alert without n8n: the agent calls the Telegram Bot API; n8n and Docker Compose removed (owner decision, EC2 memory) | S |
+| E7-02 | Deploy on the shared EC2: NestJS and FastAPI under pm2, Next.js static via nginx, Neon database | M |
 | E7-03 | README final with diagram and GIF (VX-10) | S |
 
 ## 11. Assumptions and dependencies
 
-- External services: Gemini API (free tier), Telegram Bot API, n8n (self-hosted), Neon. Quotas and terms change; check the official pages before building the parts that depend on them.
-- The EC2 instance is shared with other projects; n8n is the heaviest process and must fit in the available memory (add swap if needed).
+- External services: Gemini API (free tier), Telegram Bot API, Neon. Quotas and terms change; check the official pages before building the parts that depend on them.
+- The EC2 instance is shared with other projects and has little memory, so no extra containers run for this app (add swap if needed).
 
 ## 12. Glossary
 
 | Term | Meaning |
 | ---- | ------- |
 | Agent | An LLM that can decide to call tools (functions) before answering |
-| Tool | A function the agent may call, here an HTTP call to NestJS or n8n |
+| Tool | A function the agent may call, here an HTTP call to NestJS or the Telegram Bot API |
 | Low stock | `stock < minStock` |
 | Internal key | A shared secret header used only between NestJS and FastAPI |
