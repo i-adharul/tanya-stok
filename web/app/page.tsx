@@ -16,30 +16,29 @@ const problems = [
 const features = [
   { icon: "chat", title: "Tanya dalam bahasa Indonesia", text: "Tanpa menu atau filter. Cukup ketik pertanyaan seperti ke rekan kerja." },
   { icon: "fact_check", title: "Jawaban dari data asli", text: "Setiap jawaban menampilkan tool yang dipakai, jadi angkanya bisa dicek sendiri." },
-  { icon: "send", title: "Peringatan ke Telegram", text: "Saat diminta, workflow n8n mengirim daftar stok menipis ke channel Telegram." },
+  { icon: "send", title: "Peringatan ke Telegram", text: "Saat diminta, agent mengirim daftar stok menipis ke channel Telegram lewat Telegram Bot API." },
   { icon: "speed", title: "Batas yang jelas", text: "Ada batas pesan harian, dan pesan ramah saat asisten sedang sibuk." },
 ];
 
 const steps = [
   { title: "Tanya", text: "Ketik pertanyaan stok di chat, misalnya “Produk apa yang hampir habis?”." },
   { title: "AI memanggil tool", text: "Agent memilih tool yang tepat, misalnya get_low_stock, lalu mengambil data lewat API NestJS." },
-  { title: "Jawaban + peringatan", text: "Jawaban disusun dari hasil tool. Kalau diminta, agent memicu n8n untuk mengirim pesan ke Telegram." },
+  { title: "Jawaban + peringatan", text: "Jawaban disusun dari hasil tool. Kalau diminta, agent mengirim pesan ke Telegram." },
 ];
 
 const flow = [
   { name: "Next.js", text: "Landing page dan halaman chat (static)" },
   { name: "NestJS + Prisma", text: "API utama: login, produk, riwayat chat, batas harian. Satu-satunya yang membaca PostgreSQL." },
   { name: "FastAPI + LangGraph", text: "Agent dengan 3 tool dan model Gemini. Mengambil data lewat API NestJS." },
-  { name: "n8n", text: "Workflow webhook yang dipicu agent, berjalan di Docker." },
-  { name: "Telegram", text: "Channel demo publik yang menerima peringatan." },
+  { name: "Telegram", text: "Channel demo publik. Tool agent mengirim peringatan langsung lewat Telegram Bot API." },
 ];
 
-const stack = ["Next.js", "NestJS", "Prisma", "PostgreSQL", "FastAPI", "LangGraph", "Gemini", "n8n", "Docker", "Telegram Bot API"];
+const stack = ["Next.js", "NestJS", "Prisma", "PostgreSQL", "FastAPI", "LangGraph", "Gemini", "Telegram Bot API"];
 
 const faqs = [
   { q: "Data stok di demo ini dari mana?", a: "Dari database PostgreSQL berisi 12 produk contoh sebuah kedai kopi. Data demo direset setiap hari pukul 03.00 WIB." },
   { q: "Apakah AI bisa salah?", a: "Bisa. Karena itu angka diambil dari tool yang membaca database, dan setiap jawaban menampilkan tool yang dipakai supaya bisa dicek di panel Data stok." },
-  { q: "Bagaimana peringatan Telegram bekerja?", a: "Agent memanggil tool send_low_stock_alert yang memicu webhook n8n, lalu n8n mengirim pesan ke channel Telegram demo." },
+  { q: "Bagaimana peringatan Telegram bekerja?", a: "Agent memanggil tool send_low_stock_alert, yang mengirim daftar stok menipis ke channel Telegram demo lewat Telegram Bot API." },
   { q: "Kenapa ada batas pesan per hari?", a: "Demo ini memakai kuota gratis model AI dan semua pengunjung memakai satu akun demo, jadi jumlah pesan per hari dibatasi." },
 ];
 
