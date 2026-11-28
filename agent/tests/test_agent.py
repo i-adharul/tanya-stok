@@ -78,9 +78,10 @@ def test_agent_answer_with_tool(monkeypatch):
 
 def test_agent_sends_alert_after_low_stock(monkeypatch):
     def fake_post(url, json=None, timeout=None):
-        return httpx.Response(200, json={"sent": True}, request=httpx.Request("POST", url))
+        return httpx.Response(200, json={"ok": True}, request=httpx.Request("POST", url))
 
-    monkeypatch.setenv("N8N_WEBHOOK_URL", "http://n8n.test/webhook/low-stock-alert")
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "123456:secret-bot-token")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "@tanyastok_demo")
     monkeypatch.setattr(httpx, "post", fake_post)
     use_model(
         monkeypatch,
@@ -101,7 +102,7 @@ def test_agent_sends_alert_after_low_stock(monkeypatch):
         "answer": "Peringatan terkirim ke Telegram.",
         "toolsUsed": [
             {"name": "get_low_stock", "input": {}, "output": PRODUCTS},
-            {"name": "send_low_stock_alert", "input": {"products": PRODUCTS}, "output": {"sent": True}},
+            {"name": "send_low_stock_alert", "input": {"products": PRODUCTS}, "output": {"sent": True, "count": 1}},
         ],
     }
 
@@ -162,3 +163,28 @@ def test_agent_sends_system_prompt_and_history(monkeypatch):
         ("ai", "Kopi tinggal 3 kg."),
         ("human", "Kalau gula?"),
     ]
+
+
+def test_agent_failed_alert_never_shows_the_token(monkeypatch, caplog):
+    token = "123456:secret-bot-token"
+
+    def fake_post(url, json=None, timeout=None):
+        return httpx.Response(401, json={"ok": False}, request=httpx.Request("POST", url))
+
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", token)
+    monkeypatch.setattr(httpx, "post", fake_post)
+    use_model(
+        monkeypatch,
+        [
+            AIMessage(
+                content="",
+                tool_calls=[{"name": "send_low_stock_alert", "args": {"products": PRODUCTS}, "id": "call-1"}],
+            ),
+            AIMessage(content="Peringatan gagal dikirim."),
+        ],
+    )
+    res = post_agent({"message": "Kirim peringatan stok menipis", "history": []})
+
+    # Whatever the agent answers (502 or a tool error in toolsUsed), the token is not in it or in the logs
+    assert token not in res.text
+    assert token not in caplog.text
