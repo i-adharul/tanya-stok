@@ -153,6 +153,7 @@ Work follows GitHub flow. One story = one short-lived branch (for example `e3-01
 | E6-04 | Landing page S00 (`/`), logged-in users go to `/chat` (VX-11) | M |
 | E7-01 | Demo reset script and cron (VX-08) | S |
 | E6-05 | Send the Telegram alert without n8n: the agent calls the Telegram Bot API; n8n and Docker Compose removed (owner decision, EC2 memory) | S |
+| E6-06 | Small UI fixes: say that the demo account is shared, chat page logo without a link | S |
 | E7-02 | Deploy on the shared EC2: NestJS and FastAPI under pm2, Next.js static via nginx, Neon database | M |
 | E7-03 | README final with diagram and GIF (VX-10) | S |
 
