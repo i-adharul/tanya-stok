@@ -2,7 +2,11 @@
 
 A chat assistant for a small coffee shop's stock: ask in plain Indonesian ("Produk apa yang hampir habis?") and an AI agent answers from the real database, and can send a low-stock alert to Telegram.
 
-Demo: link added after deploy. Alerts go to the public Telegram channel [@tanyastok_demo](https://t.me/tanyastok_demo).
+Live demo: **https://tanyastok.adharul.my.id** (one click, no sign-up). API health: https://tanyastok-api.adharul.my.id/health. Alerts go to the public Telegram channel [@tanyastok_demo](https://t.me/tanyastok_demo).
+
+| Landing page | Chat with the tools used | Chat on a phone |
+| --- | --- | --- |
+| ![Landing page](docs/screenshots/landing-desktop.png) | ![Chat page with answers, tool chips, and the stock panel](docs/screenshots/chat-desktop.png) | <img src="docs/screenshots/chat-phone.png" alt="Chat page on a phone" width="220"> |
 
 ## What this proves
 
@@ -94,6 +98,12 @@ cd ../agent
 
 CI runs the api tests (with PostgreSQL), the agent tests, and the web lint and build on every pull request.
 
+## Production
+
+- **Web**: Vercel, built from `web/` as a static export with the three `NEXT_PUBLIC_*` values.
+- **api and agent**: one shared EC2 instance. nginx is the only entry (HTTPS with Let's Encrypt via certbot); the app ports are not public, and the agent listens on localhost only, so only the API can call it. pm2 runs both (the agent with uvicorn from its own virtual environment); the process list is saved and pm2 starts at boot. The server runs Python 3.14, where the agent tests also pass.
+- **Database**: PostgreSQL on Neon; `sslmode=require` in the connection string is enough for Prisma's PostgreSQL adapter.
+
 ## Operations
 
 ### Daily demo reset
@@ -108,7 +118,7 @@ npm run reset:demo
 On the server, one crontab line (`crontab -e`). Cron uses the server clock, which is UTC on EC2, so 03:00 WIB is 20:00 UTC:
 
 ```
-0 20 * * * cd /home/ubuntu/tanya-stok/api && npm run reset:demo >> /home/ubuntu/logs/tanya-stok-reset.log 2>&1
+0 20 * * * cd /srv/tanya-stok/api && /usr/bin/npm run reset:demo >> /home/ubuntu/logs/tanya-stok-reset.log 2>&1
 ```
 
-Adjust the paths to the real checkout and create the log folder first (`mkdir -p /home/ubuntu/logs`). If Node.js was installed with nvm, cron does not see it: use the full path from `which npm`. `prisma` and `tsx` are dev dependencies, so install the API with `npm ci` (not `--omit=dev`). The reset reads `DATABASE_URL` from `api/.env`.
+This is the line used on the live server. Adjust the paths to your own checkout and create the log folder first (`mkdir -p /home/ubuntu/logs`). If Node.js was installed with nvm, cron does not see it: use the full path from `which npm`. `prisma` and `tsx` are dev dependencies, so install the API with `npm ci` (not `--omit=dev`). The reset reads `DATABASE_URL` from `api/.env`.
