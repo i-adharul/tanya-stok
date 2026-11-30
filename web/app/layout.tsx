@@ -8,8 +8,10 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://tanyastok.adharul.my.id"),
   title: "TanyaStok",
-  description: "Asisten AI yang menjawab pertanyaan stok dari data asli.",
+  description: "AI agent that answers stock questions from real inventory data. One-click demo, no sign-up.",
+  openGraph: { type: "website", url: "/" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
