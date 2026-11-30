@@ -1,27 +1,98 @@
 # TanyaStok
 
-Asisten chat berbasis AI agent yang menjawab pertanyaan seputar stok ("produk apa yang hampir habis?") dari data asli, dan mengirim notifikasi otomatis saat stok menipis.
+A chat assistant for a small coffee shop's stock: ask in plain Indonesian ("Produk apa yang hampir habis?") and an AI agent answers from the real database, and can send a low-stock alert to Telegram.
 
-**Stack:** NestJS, Prisma, PostgreSQL (Neon), FastAPI, LangGraph, Gemini, Telegram Bot API, Next.js
+Demo: link added after deploy. Alerts go to the public Telegram channel [@tanyastok_demo](https://t.me/tanyastok_demo).
 
-Plan: [docs/PRD.md](docs/PRD.md) · API: [api_doc.md](api_doc.md)
+## What this proves
 
-## Repo layout
+- **AI agent with tool calling**: a LangGraph agent (Gemini) decides which tool to call (`get_low_stock`, `get_product_stock`, `send_low_stock_alert`), gets real data, and answers only from the tool results. The chat shows which tools were used and their input and output.
+- **Multi-service backend**: TypeScript (NestJS + Prisma) and Python (FastAPI) services talking over REST, with an internal key between them. The agent never touches the database; NestJS owns the data.
+- **A real action from an AI decision**: when asked, the agent sends a real message to a Telegram channel through the Telegram Bot API. The bot token never reaches logs or error messages.
+- **Built for a shared demo**: one-click demo login, a daily message limit, a model fallback and timeouts so a slow model shows "Asisten sedang sibuk" instead of hanging, and a daily demo reset.
 
-| Folder | What |
-| ------ | ---- |
-| `api/` | NestJS + Prisma API, owns the database |
-| `agent/` | FastAPI + LangGraph agent (Gemini) |
-| `web/` | Next.js client (static export) |
+## Where to look in the code
 
-## Local setup
+| File | Why |
+| ---- | --- |
+| [agent/agent.py](agent/agent.py) | The agent: system prompt, Gemini model with a fallback, and how the tools used are returned |
+| [agent/tools.py](agent/tools.py) | The three tools: NestJS calls with the internal key, and the Telegram alert |
+| [api/src/chat/chat.controller.ts](api/src/chat/chat.controller.ts) | `POST /chat`: daily limit, history, the call to the agent with a 20 s timeout |
+| [api/src/products/internal-key.guard.ts](api/src/products/internal-key.guard.ts) | How only the agent may read `/internal/products` |
+| [web/components/StepsDrawer.tsx](web/components/StepsDrawer.tsx) | How the visitor sees the steps the agent took |
 
-1. Copy each `.env.example` to `.env` in `api/`, `agent/`, and `web/`, and fill in the values. `INTERNAL_KEY` must be the same in `api/.env` and `agent/.env`.
-2. Create the local databases `tanya_stok_dev` and `tanya_stok_test` (Postgres 15).
-3. API: in `api/`, run `npm install`, `npm run db:migrate`, `npm run db:migrate:test`, `npm run db:seed`, then `npm test`.
-4. Agent: in `agent/`, run `python3.12 -m venv .venv`, `.venv/bin/pip install -r requirements.txt`, `.venv/bin/pytest`, and start it with `.venv/bin/uvicorn main:app --port 8000`.
-5. Web: in `web/`, run `npm install`, then `npm run dev -- -p 3200` (the API URL comes from `web/.env`, `NEXT_PUBLIC_API_URL`). `npm run build` writes the static site to `web/out/`.
-6. Telegram alert: create a bot with @BotFather (`/mybots` → API Token), add it as an admin of the channel, and put `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` (for example `@tanyastok_demo`) in `agent/.env`. The agent calls the Telegram Bot API directly; no extra service runs.
+## How it works
+
+```mermaid
+flowchart LR
+  Web[Next.js static site] -->|REST + JWT| API[NestJS + Prisma]
+  API --> DB[(PostgreSQL)]
+  API -->|POST /agent, internal key| Agent[FastAPI + LangGraph]
+  Agent -->|prompt| Gemini[Gemini]
+  Agent -->|tools: GET /internal/products, internal key| API
+  Agent -->|sendMessage| Telegram[Telegram channel]
+```
+
+## Stack
+
+| Part | Tools |
+| ---- | ----- |
+| `api/` | NestJS, Prisma, PostgreSQL, jsonwebtoken, bcryptjs |
+| `agent/` | Python 3.12, FastAPI, LangGraph, Gemini, httpx |
+| `web/` | Next.js (static export), Tailwind CSS, daisyUI, SweetAlert2 |
+| Tests and CI | Jest + Supertest (api), pytest (agent), lint and build (web), GitHub Actions |
+
+API contract: [api_doc.md](api_doc.md). Product plan and stories: [docs/PRD.md](docs/PRD.md).
+
+## Demo account
+
+`demo@mail.com` / `demo123`, or the "Coba sekarang" button on the login page. All visitors share this account, so the chat history and the daily limit are shared too.
+
+## Run locally
+
+Requires Node.js 20+, Python 3.12, and PostgreSQL.
+
+```bash
+# databases
+createdb tanya_stok_dev
+createdb tanya_stok_test
+
+# api (http://localhost:3000)
+cd api
+cp .env.example .env          # set DATABASE_URL, DATABASE_URL_TEST, JWT_SECRET, INTERNAL_KEY, AGENT_URL, DEMO_MODE, DAILY_LIMIT
+npm install
+npm run db:migrate
+npm run db:seed
+npm run start:dev
+
+# agent (http://localhost:8000)
+cd ../agent
+cp .env.example .env          # set GEMINI_API_KEY, INTERNAL_KEY (same as api/.env), API_URL, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
+python3.12 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/uvicorn main:app --port 8000
+
+# web (http://localhost:3200)
+cd ../web
+cp .env.example .env          # set NEXT_PUBLIC_API_URL, NEXT_PUBLIC_GITHUB_URL, NEXT_PUBLIC_TELEGRAM_URL
+npm install
+npm run dev -- -p 3200        # npm run build writes the static site to web/out/
+```
+
+Telegram alert: create a bot with @BotFather (`/mybots` → API Token), add it as an admin of the channel, and put `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` (for example `@tanyastok_demo`) in `agent/.env`. The agent calls the Telegram Bot API directly; no extra service runs.
+
+## Tests
+
+```bash
+cd api
+npm run db:migrate:test
+npm test                      # Jest + Supertest end-to-end tests
+
+cd ../agent
+.venv/bin/pytest              # HTTP calls and the model are mocked
+```
+
+CI runs the api tests (with PostgreSQL), the agent tests, and the web lint and build on every pull request.
 
 ## Operations
 
