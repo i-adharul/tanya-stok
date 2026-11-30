@@ -2,7 +2,11 @@
 
 A chat assistant for a small coffee shop's stock: ask in plain Indonesian ("Produk apa yang hampir habis?") and an AI agent answers from the real database, and can send a low-stock alert to Telegram.
 
-Demo: link added after deploy. Alerts go to the public Telegram channel [@tanyastok_demo](https://t.me/tanyastok_demo).
+Live demo: **https://tanyastok.adharul.my.id** (one click, no sign-up). API health: https://tanyastok-api.adharul.my.id/health. Alerts go to the public Telegram channel [@tanyastok_demo](https://t.me/tanyastok_demo).
+
+| Landing page | Chat with the tools used | Chat on a phone |
+| --- | --- | --- |
+| ![Landing page](docs/screenshots/landing-desktop.png) | ![Chat page with answers, tool chips, and the stock panel](docs/screenshots/chat-desktop.png) | <img src="docs/screenshots/chat-phone.png" alt="Chat page on a phone" width="220"> |
 
 ## What this proves
 
